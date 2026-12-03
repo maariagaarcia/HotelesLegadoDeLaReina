@@ -1,0 +1,90 @@
+# Miscellaneous
+*.class
+*.log
+*.pyc
+*.swp
+.DS_Store
+.atom/
+.build/
+.buildlog/
+.history
+.svn/
+.swiftpm/
+migrate_working_dir/
+
+# IntelliJ related
+*.iml
+*.ipr
+*.iws
+.idea/
+
+# The .vscode folder contains launch configuration and tasks you configure in
+# VS Code which you may wish to be included in version control, so this line
+# is commented out by default.
+#.vscode/
+
+# Flutter/Dart/Pub related
+**/doc/api/
+**/ios/Flutter/.last_build_id
+.dart_tool/
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+/build/
+/coverage/
+
+# Symbolication related
+app.*.symbols
+
+# Obfuscation related
+app.*.map.json
+
+# Android Studio will place build artifacts here
+/android/app/debug
+/android/app/profile
+/android/app/release
+
+# Widget Preview related
+.widget_preview/
+
+# Copias de seguridad
+*.copia_antes_fotos
+*.copia_antes_*
+*.bak
+*.backup
+
+# Dependencias y archivos temporales de Firebase Functions
+functions/node_modules/
+functions/.env
+functions/.env.*
+!functions/.env.example
+
+# Variables de entorno y credenciales privadas
+.env
+.env.*
+!.env.example
+**/*service-account*.json
+**/*serviceAccountKey*.json
+**/firebase-adminsdk-*.json
+*.p12
+*.p8
+
+# Archivos privados de Apple
+**/*.mobileprovision
+**/*.p12
+
+# Archivos de configuración local
+.vscode/settings.json
+# Herramientas locales de desarrollo
+.agents/
+.claude/
+agent/
+skills-lock.json
+
+# Registros de depuración
+firebase-debug.log
+firestore-debug.log
+*-debug.log
+
+# Scripts temporales
+arreglar_fotos.py

@@ -1,0 +1,57 @@
+{
+  "flutter": {
+    "platforms": {
+      "macos": {
+        "default": {
+          "projectId": "hoteles-legado-de-la-reina",
+          "appId": "1:392629684024:ios:3dc688d89c68a70c6623cd",
+          "uploadDebugSymbols": false,
+          "fileOutput": "macos/Runner/GoogleService-Info.plist"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "hoteles-legado-de-la-reina",
+          "configurations": {
+            "macos": "1:392629684024:ios:3dc688d89c68a70c6623cd"
+          }
+        }
+      }
+    }
+  },
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  
+"emulators": {
+  "auth": {
+    "port": 9099
+  },
+  "firestore": {
+    "port": 8080
+  },
+  "functions": {
+    "port": 5001
+  },
+  "ui": {
+    "enabled": true,
+    "port": 4000
+  },
+  "singleProjectMode": true
+  },
+
+  "functions": [
+    {
+      "source": "functions",
+      "codebase": "default",
+      "disallowLegacyRuntimeConfig": true,
+      "ignore": [
+        "node_modules",
+        ".git",
+        "firebase-debug.log",
+        "firebase-debug.*.log",
+        "*.local"
+      ]
+    }
+  ]
+}

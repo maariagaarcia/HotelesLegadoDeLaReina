@@ -1,0 +1,242 @@
+
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ==========================================
+    // USUARIOS
+    // ==========================================
+
+    match /usuarios/{userId} {
+
+      allow get: if request.auth != null
+        && request.auth.uid == userId;
+
+      allow list: if false;
+
+      // Activación de empleados con invitación.
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+
+        && request.resource.data.keys().hasAll([
+          'nombre', 'correo', 'rol', 'activo', 'empleadoId'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'nombre', 'correo', 'rol', 'activo', 'empleadoId'
+        ])
+
+        && request.resource.data.rol == 'empleado'
+        && request.resource.data.activo == true
+        && request.resource.data.nombre is string
+        && request.resource.data.correo == request.auth.token.email
+        && request.resource.data.empleadoId is string
+
+        // Invitación activa y sin utilizar.
+        && exists(
+          /databases/$(database)/documents/invitaciones/$(request.auth.token.email)
+        )
+        && get(
+          /databases/$(database)/documents/invitaciones/$(request.auth.token.email)
+        ).data.activo == true
+        && get(
+          /databases/$(database)/documents/invitaciones/$(request.auth.token.email)
+        ).data.uid == ''
+        && get(
+          /databases/$(database)/documents/invitaciones/$(request.auth.token.email)
+        ).data.empleadoId == request.resource.data.empleadoId
+
+        // Vinculación atómica con su UID.
+        && getAfter(
+          /databases/$(database)/documents/invitaciones/$(request.auth.token.email)
+        ).data.uid == request.auth.uid
+
+        // Ficha de empleado válida.
+        && exists(
+          /databases/$(database)/documents/empleados/$(request.resource.data.empleadoId)
+        )
+        && get(
+          /databases/$(database)/documents/empleados/$(request.resource.data.empleadoId)
+        ).data.activo == true
+        && get(
+          /databases/$(database)/documents/empleados/$(request.resource.data.empleadoId)
+        ).data.correo == request.auth.token.email
+        && get(
+          /databases/$(database)/documents/empleados/$(request.resource.data.empleadoId)
+        ).data.nombre == request.resource.data.nombre;
+
+      allow update, delete: if false;
+    }
+
+    // ==========================================
+    // HOTELES
+    // ==========================================
+
+    match /hoteles/{hotelId} {
+
+      allow read: if request.auth != null
+        && exists(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.rol == 'responsable'
+        && get(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.activo == true;
+
+      allow write: if false;
+    }
+
+    // ==========================================
+    // EMPLEADOS
+    // ==========================================
+
+    match /empleados/{empleadoId} {
+
+      // Lectura para responsables activos.
+      allow read: if request.auth != null
+        && exists(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.rol == 'responsable'
+        && get(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.activo == true;
+
+      // Lectura de la ficha propia.
+      allow get: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string
+        && resource.data.correo == request.auth.token.email
+        && resource.data.activo == true
+        && exists(
+          /databases/$(database)/documents/invitaciones/$(request.auth.token.email)
+        )
+        && get(
+          /databases/$(database)/documents/invitaciones/$(request.auth.token.email)
+        ).data.activo == true
+        && get(
+          /databases/$(database)/documents/invitaciones/$(request.auth.token.email)
+        ).data.empleadoId == empleadoId;
+
+      // Altas realizadas por responsables.
+      allow create: if request.auth != null
+        && exists(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.rol == 'responsable'
+        && get(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.activo == true
+
+        && request.resource.data.keys().hasAll([
+          'nombre', 'correo', 'departamento',
+          'hotelId', 'horasSemanales', 'activo',
+          'fotoUrl', 'fechaAlta'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'nombre', 'correo', 'departamento',
+          'hotelId', 'horasSemanales', 'activo',
+          'fotoUrl', 'fechaAlta'
+        ])
+
+        && request.resource.data.nombre is string
+        && request.resource.data.nombre.size() > 0
+        && request.resource.data.correo is string
+        && request.resource.data.correo.matches(
+          '^[^@ ]+@[^@ ]+[.][^@ ]+$'
+        )
+        && request.resource.data.departamento is string
+        && request.resource.data.departamento.size() > 0
+        && request.resource.data.hotelId in [
+          'centro', 'jardines', 'mirador'
+        ]
+        && request.resource.data.horasSemanales is int
+        && request.resource.data.horasSemanales >= 1
+        && request.resource.data.horasSemanales <= 40
+        && request.resource.data.activo == true
+        && request.resource.data.fotoUrl == ''
+        && request.resource.data.fechaAlta == request.time;
+
+      allow update, delete: if false;
+    }
+
+    // ==========================================
+    // INVITACIONES
+    // ==========================================
+
+    match /invitaciones/{correoId} {
+
+      // Solo puede leerla el propietario del correo verificado.
+      allow get: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == correoId
+        && resource.data.correo == correoId
+        && resource.data.activo == true;
+
+      allow list: if false;
+
+      allow create, delete: if false;
+
+      // Vinculación de una invitación a un único UID.
+      allow update: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == correoId
+        && resource.data.activo == true
+        && resource.data.uid == ''
+
+        && request.resource.data.diff(resource.data)
+          .affectedKeys().hasOnly(['uid'])
+
+        && request.resource.data.uid == request.auth.uid
+
+        && getAfter(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.rol == 'empleado'
+        && getAfter(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.empleadoId == resource.data.empleadoId
+        && getAfter(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.correo == correoId;
+    }
+
+    // ==========================================
+    // TURNOS
+    // ==========================================
+
+    match /turnos/{turnoId} {
+
+      // Lectura exclusiva para responsables activos.
+      allow read: if request.auth != null
+        && exists(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        )
+        && get(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.rol == 'responsable'
+        && get(
+          /databases/$(database)/documents/usuarios/$(request.auth.uid)
+        ).data.activo == true;
+
+      // Escritura bloqueada hasta implementar validaciones.
+      allow create, update, delete: if false;
+    }
+
+    // ==========================================
+    // RESTO DE COLECCIONES
+    // ==========================================
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+  }
+}
